@@ -1,0 +1,2 @@
+family    real R0   real h  planted h  overwr h  spread    div
+lora         0.42  1225.05     566.02    136.95    0.02   0.52

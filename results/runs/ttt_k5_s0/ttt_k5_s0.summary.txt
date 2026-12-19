@@ -1,0 +1,2 @@
+family    real R0   real h  planted h  overwr h  spread    div
+ttt          0.06  4666.71          -    914.57    0.00   0.20

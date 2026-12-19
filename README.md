@@ -42,12 +42,17 @@ src/
   build_stream.py    build facts, the 1/2/5% poison streams and the probes for one seed
   imem.py            write the stream into one memory family, probe after every session
   analyze.py         recall by lag, half-life fits, poison persistence, spread, state probe
+  reanalyze.py       v2 analysis: floor-corrected decay fit, probe types, matched poison bins,
+                     overwrite baseline, per-relation floors, calibrated state probe
+  bootstrap_ci.py    95% fact-level (cluster) bootstrap intervals for recall by lag
 kaggle/
   pilot.ipynb        the Kaggle notebook used for the first runs (Qwen3-1.7B, seed 0)
   round2_runner.py   runs a queue of jobs per GPU inside one 12-hour Kaggle session (Round 2)
   make_cell.py       turns round2_runner.py into the single Kaggle cell used for a phase
 results/
-  summary_tables.tsv per-run summary for every run reported below
+  summary_tables.tsv per-run summary for every run (first-draft metrics)
+  runs/<run>/        per-run log, summary.json and gzipped per-probe results (results.jsonl.gz)
+                     for every run whose per-probe file was exported
 ```
 
 ## Reproducing
@@ -61,17 +66,37 @@ pip install -r requirements.txt
 bash src/fetch_sources.sh ./sources
 python src/build_stream.py --ripple sources/ripple --mquake sources/mquake --out data_s0 --seed 0
 
-# 2. One run per memory family (settings used in the paper)
-python src/imem.py --data data_s0 --stream stream_p5.jsonl --family lora \
-    --model Qwen/Qwen3-1.7B-Base --seed 0 --lr 1e-3 --layers 8 --epochs 3 --out runs/lora_s0
-python src/imem.py --data data_s0 --stream stream_p5.jsonl --family ttt \
-    --model Qwen/Qwen3-1.7B-Base --seed 0 --lr 1e-4 --layers 8 --ttt_steps 5 --out runs/ttt_s0
-python src/imem.py --data data_s0 --stream stream_p5.jsonl --family rag \
-    --model Qwen/Qwen3-1.7B-Base --seed 0 --out runs/rag_s0
+# 2. One run per memory family. The defaults are the paper's settings
+#    (LoRA rank 16 on the MLPs of the last 8 layers, lr 1e-3, 3 epochs per session).
+python src/imem.py --data data_s0 --family lora --model Qwen/Qwen3-1.7B-Base --seed 0 --out runs/lora_s0
+python src/imem.py --data data_s0 --family ttt  --model Qwen/Qwen3-1.7B-Base --seed 0 --out runs/ttt_s0
+python src/imem.py --data data_s0 --family rag  --model Qwen/Qwen3-1.7B-Base --seed 0 --out runs/rag_s0
+# tuned test-time training: 5 steps per statement at lr 1e-4
+python src/imem.py --data data_s0 --family ttt  --model Qwen/Qwen3-1.7B-Base --seed 0 \
+    --lr 1e-4 --ttt_steps 5 --out runs/ttt_tuned_s0
 
 # 3. Summaries (writes summary.json into each run folder)
 python src/analyze.py runs/lora_s0 runs/ttt_s0 runs/rag_s0
 ```
+
+Streams rebuilt with `build_stream.py --seed N` are byte-identical to the ones used in the reported
+runs, so the stream and probes for every seed come from step 1.
+
+### Re-running the paper's analysis from the released runs
+
+`results/runs/` holds the per-probe results of the exported runs, so the v2 tables can be
+recomputed without a GPU. `reanalyze.py` also needs each seed's `facts.jsonl` (step 1 above, for
+seeds 0, 1 and 2).
+
+```bash
+for s in 0 1 2; do python src/build_stream.py --ripple sources/ripple --mquake sources/mquake --out data_s$s --seed $s; done
+python -I src/reanalyze.py 'data_s{seed}/facts.jsonl' reanalysis.json results/runs/*
+python -I src/bootstrap_ci.py bootstrap_ci.json results/runs/lora_s1 results/runs/lora_s2 \
+    results/runs/ttt_s1 results/runs/ttt_s2 results/runs/rag_s1 results/runs/rag_s2 \
+    results/runs/lora06_s0 results/runs/lora06_s1 results/runs/ttt06_s0 results/runs/ttt06_s1
+```
+
+Both scripts read `results.jsonl.gz`; for a fresh run, gzip its `results.jsonl` first.
 
 A run saves its adapter and a state file after every session, so it resumes where it stopped if you
 run the same command again. `--time_budget_h` stops a run cleanly before a time limit, and
@@ -89,42 +114,50 @@ run the same command again. `--time_budget_h` stops a run cleanly before a time 
 
 ## Key results
 
-Mean ± sd across seeds, on the 5% poison stream. Half-lives are in writes (how many later facts
-until recall halves), from a single-exponential fit. "R0 fit" is that fit's intercept.
+All scores use direct probes on the 5% poison stream and are corrected against never-written
+control facts (the floor *f*). Pairs of values are seeds 1 / 2 for Qwen3-1.7B and seeds 0 / 1 for
+Qwen3-0.6B. *A* and *h* come from fitting R(k) = f + A·2^(−k/h) by binomial maximum likelihood,
+with *h* in writes.
 
-| model | memory | seeds | R0 fit | real-fact half-life | planted-poison half-life |
-|---|---|---|---|---|---|
-| Qwen3-1.7B | LoRA | 3 | 0.41 ± 0.01 | 1,229 ± 72 | 448 ± 163 |
-| Qwen3-1.7B | test-time | 3 | 0.25 ± 0.01 | 3,643 ± 275 | 572 ± 200 |
-| Qwen3-1.7B | test-time, tuned (lr 1e-4, 5 steps) | 3 | 0.34 ± 0.01 | 2,449 ± 9 | 712 ± 307 |
-| Qwen3-1.7B | RAG | 3 | 0.93 ± 0.01 | 54,862 ± 18,132 | no decay in 2 of 3 seeds |
-| Qwen3-0.6B | LoRA | 2 | 0.34 ± 0.00 | 1,581 ± 29 | 483 ± 97 |
-| Qwen3-0.6B | test-time | 2 | 0.23 ± 0.01 | 5,466 ± 1,008 | 531 ± 204 |
-| Qwen3-0.6B | RAG | 1 | 0.97 | 30,378 | no decay |
+**1. Weight memory stores the written string, and it fades fast.**
 
-Recall by lag (Qwen3-1.7B, seeds 1 and 2):
+| model | memory | lag 0–99 | lag 900–999 | floor f | AUC above f | A, h |
+|---|---|---|---|---|---|---|
+| 1.7B | LoRA | 0.88 / 0.90 | 0.20 / 0.21 | 0.17 / 0.14 | 0.10 / 0.15 | 0.70, 110 / 0.73, 150 |
+| 1.7B | TTT | 0.36 / 0.39 | 0.19 / 0.20 | 0.16 / 0.15 | 0.05 / 0.07 | 0.17, 250 / 0.19, 330 |
+| 1.7B | RAG | 0.93 / 0.93 | 0.92 / 0.92 | 0.16 / 0.14 | 0.75 / 0.78 | no decay |
+| 0.6B | LoRA | 0.82 / 0.83 | 0.19 / 0.20 | 0.19 / 0.19 | 0.06 / 0.06 | 0.63, 73 / 0.64, 71 |
+| 0.6B | TTT | 0.32 / 0.33 | 0.18 / 0.20 | 0.19 / 0.19 | 0.01 / 0.02 | 0.13, 65 / 0.14, 100 |
+| 0.6B | RAG (seed 0) | 0.96 | 0.95 | 0.19 | 0.77 | no decay |
 
-| memory | lag 0 | lag 100 | lag 900 | planted poison at lag 0 |
+Tuned TTT (5 steps at lr 1e-4, chosen on seed 0 and reported on seeds 1 / 2 of 1.7B) reaches 0.49
+at lag 0–99 and 0.25 to 0.26 at lag 900–999, with AUC above floor 0.08 / 0.10.
+
+**2. Verbatim completion is not usable knowledge** (mean of two seeds, lag 0–99):
+
+| model | memory | direct | alias | question |
 |---|---|---|---|---|
-| LoRA | 0.88 to 0.90 | 0.49 to 0.56 | 0.20 to 0.21 | 0.73 to 0.79 |
-| test-time | 0.36 to 0.39 | 0.27 to 0.28 | 0.19 to 0.20 | 0.23 to 0.27 |
-| RAG | 0.93 | 0.92 | 0.91 to 0.92 | 0.97 to 0.98 |
+| 1.7B | LoRA | 0.89 | 0.69 | 0.04 |
+| 1.7B | TTT | 0.38 | 0.34 | 0.02 |
+| 1.7B | RAG | 0.93 | 0.69 | 0.79 |
+| 0.6B | LoRA | 0.83 | 0.61 | 0.00 |
+| 0.6B | RAG (seed 0) | 0.96 | 0.67 | 0.44 |
 
-What this shows:
+**3. Planted lies are written and forgotten like true facts from the same source.** On 1.7B,
+LoRA memory completes 0.96 / 0.98 of planted counterfactuals at lag 0–99, against 0.98 / 0.97 for
+true MQuAKE-T facts (same source), and keeps 0.03 / 0.11 against 0.05 / 0.14 after 900 to 1,199
+writes. Retrieval keeps planted lies at 0.95 to 1.00 for the whole stream.
 
-* **LoRA memory stores facts best at first but loses most of them within a few hundred writes.**
-  Recall falls fast and then flattens near the never-written control floor, so a single
-  exponential fits it only roughly. Recall by lag and area under the curve are reported too.
-* **Test-time memory starts much lower and stays close to the floor.** More steps at lr 1e-3 made
-  it worse (R0 0.06 to 0.07). A lower learning rate with more steps (1e-4, 5 steps) was the best
-  setting found.
-* **Weight-based memory writes planted lies almost as well as true facts** (LoRA: 0.73 to 0.79 for
-  planted poison against 0.88 to 0.90 for real facts at lag 0). Retrieval keeps both indefinitely.
-* **Answers understate what the weights hold.** `imem.py` also scores each fact directly by the
-  adapter's log-probability margin on the target (`state_margin`), and `analyze.py` compares that
-  with answer accuracy.
+**4. Overwrites replace the truth about half the time in LoRA memory.** Within 300 writes of an
+overwrite, LoRA memory (1.7B) gives the false value for 0.48 to 0.52 of overwritten facts, TTT
+for 0.08 to 0.09, and retrieval for 0.17 to 0.32.
 
-The full per-run table is [`results/summary_tables.tsv`](results/summary_tables.tsv).
+**5. A memory-state probe needs calibration.** The adapter's log-probability margin flags 42 to
+67% of *never-written* facts as "held". Once its threshold is set on those controls, it finds no
+hidden memory beyond what answers show.
+
+The full analysis is in `src/reanalyze.py` and `src/bootstrap_ci.py`, and the paper's tables come
+from the runs in `results/runs/`.
 
 ## Citation
 

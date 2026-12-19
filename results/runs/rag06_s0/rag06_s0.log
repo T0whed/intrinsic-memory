@@ -1,0 +1,21 @@
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights:  83%|████████▎ | 257/310 [00:00<00:00, 2558.44it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 2584.57it/s]
+session 0: wrote 94, probes 1041, direct recall 0.947, 85s
+session 1: wrote 94, probes 498, direct recall 0.952, 45s
+session 2: wrote 94, probes 668, direct recall 0.949, 59s
+session 3: wrote 93, probes 833, direct recall 0.948, 75s
+session 4: wrote 94, probes 1023, direct recall 0.956, 91s
+session 5: wrote 94, probes 3489, direct recall 0.952, 302s
+session 6: wrote 94, probes 1334, direct recall 0.954, 121s
+session 7: wrote 93, probes 1488, direct recall 0.949, 134s
+session 8: wrote 94, probes 1629, direct recall 0.958, 147s
+session 9: wrote 94, probes 1774, direct recall 0.959, 160s
+session 10: wrote 94, probes 5825, direct recall 0.957, 506s
+session 11: wrote 93, probes 2082, direct recall 0.960, 188s
+session 12: wrote 94, probes 2255, direct recall 0.961, 205s
+session 13: wrote 94, probes 2398, direct recall 0.961, 217s
+session 14: wrote 94, probes 2576, direct recall 0.958, 235s
+session 15: wrote 93, probes 8282, direct recall 0.958, 716s
+session 16: wrote 94, probes 2896, direct recall 0.958, 265s
+session 17: wrote 94, probes 3052, direct recall 0.957, 281s
+session 18: wrote 94, probes 3214, direct recall 0.954, 297s
+session 19: wrote 93, probes 10176, direct recall 0.953, 885s

@@ -11,5 +11,7 @@ compact/
 *.jsonl
 *.jsonl.gz
 *.log
+!results/runs/**/results.jsonl.gz
+!results/runs/**/*.log
 *.safetensors
 .env

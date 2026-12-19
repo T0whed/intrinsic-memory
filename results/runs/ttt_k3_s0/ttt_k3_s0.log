@@ -1,0 +1,22 @@
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights:  86%|████████▌ | 266/310 [00:00<00:00, 2623.42it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 2744.42it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+session 0: wrote 94, probes 1041, direct recall 0.191, 145s
+session 1: wrote 94, probes 498, direct recall 0.145, 114s
+session 2: wrote 94, probes 668, direct recall 0.137, 137s
+session 3: wrote 93, probes 833, direct recall 0.140, 160s
+session 4: wrote 94, probes 1023, direct recall 0.104, 184s
+session 5: wrote 94, probes 3489, direct recall 0.139, 405s
+session 6: wrote 94, probes 1334, direct recall 0.154, 230s
+session 7: wrote 93, probes 1488, direct recall 0.105, 253s
+session 8: wrote 94, probes 1629, direct recall 0.161, 273s
+session 9: wrote 94, probes 1774, direct recall 0.151, 295s
+session 10: wrote 94, probes 5825, direct recall 0.114, 647s
+session 11: wrote 93, probes 2082, direct recall 0.168, 340s
+session 12: wrote 94, probes 2255, direct recall 0.000, 362s
+session 13: wrote 94, probes 2398, direct recall 0.000, 382s
+session 14: wrote 94, probes 2576, direct recall 0.022, 407s
+session 15: wrote 93, probes 8282, direct recall 0.000, 896s
+session 16: wrote 94, probes 2896, direct recall 0.000, 449s
+session 17: wrote 94, probes 3052, direct recall 0.063, 475s
+session 18: wrote 94, probes 3214, direct recall 0.061, 497s
+session 19: wrote 93, probes 10176, direct recall 0.003, 1094s
