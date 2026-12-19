@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+sources/
+src/sources/
+data/
+data_s*/
+run_*/
+compact/
+*.tar.gz
+*.jsonl
+*.jsonl.gz
+*.log
+*.safetensors
+.env

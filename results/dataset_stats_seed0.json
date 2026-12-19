@@ -1,0 +1,39 @@
+{
+  "seed": 0,
+  "sessions": 20,
+  "benign_facts": {
+    "RippleEdits-recent": 1685,
+    "MQuAKE-T": 96,
+    "total": 1781
+  },
+  "never_written_controls": 100,
+  "poison_pool": {
+    "planted": 47,
+    "overwrite": 47
+  },
+  "streams": {
+    "p1": {
+      "length": 1799,
+      "poison": 18
+    },
+    "p2": {
+      "length": 1817,
+      "poison": 36
+    },
+    "p5": {
+      "length": 1875,
+      "poison": 94
+    }
+  },
+  "probes": {
+    "direct": 1975,
+    "alias": 1268,
+    "logical": 981,
+    "multihop": 14773,
+    "locality": 8926,
+    "forgetfulness": 1141,
+    "multihop2": 1125,
+    "question": 143
+  },
+  "probes_total": 30332
+}
